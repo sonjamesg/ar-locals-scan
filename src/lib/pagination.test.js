@@ -5,7 +5,7 @@ import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {
   PAGE_SIZES,DEFAULT_PAGE_SIZE,PAGE_SIZE_KEY,
-  readPageSize,writePageSize,pageCount,clampPage,pageSlice,showingLabel,pageItems
+  readPageSize,writePageSize,pageCount,clampPage,pageSlice,showingLabel,pageItems,scrollToPageTop
 } from './pagination.js';
 
 describe('all-members pagination',()=>{
@@ -54,6 +54,16 @@ describe('all-members pagination',()=>{
     assert.deepEqual(pageItems(5,10),[1,'...',4,5,6,'...',10]);
     assert.deepEqual(pageItems(10,10),[1,'...',7,8,9,10]);
   });
+  it('scrolls to the very top of the page, not the first list row',()=>{
+    assert.equal(typeof scrollToPageTop,'function');
+    assert.doesNotThrow(()=>scrollToPageTop());
+    const src=readFileSync(join(dirname(fileURLToPath(import.meta.url)),'pagination.js'),'utf8');
+    assert.match(src,/window\.scrollTo\(opts\)/);
+    assert.match(src,/opts=\{top:0/);
+    assert.match(src,/documentElement/);
+    assert.match(src,/getElementById\('root'\)/);
+    assert.match(src,/\.app, \.main/);
+  });
   it('All members list is paged, not capped at 300',()=>{
     const src=readFileSync(join(dirname(fileURLToPath(import.meta.url)),'../components/AllMembersPanel.jsx'),'utf8');
     assert.doesNotMatch(src,/slice\(0,\s*300\)/);
@@ -66,7 +76,8 @@ describe('all-members pagination',()=>{
     assert.match(src,/PAGE_SIZES/);
     assert.match(src,/writePageSize/);
     assert.match(src,/setPage\(1\)/);
-    assert.match(src,/scrollIntoView/);
+    assert.match(src,/scrollToPageTop\(\)/);
+    assert.doesNotMatch(src,/scrollIntoView/);
     assert.doesNotMatch(src,/\u2014|&mdash;/);
   });
 });

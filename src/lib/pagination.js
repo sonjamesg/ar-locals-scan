@@ -68,3 +68,26 @@ export function pageItems(page,pages){
   }
   return out;
 }
+
+/** Jump to the very top of the desk (header and nav visible), not the first list row. */
+export function scrollToPageTop(){
+  if(typeof window==='undefined'||typeof document==='undefined') return;
+  try{
+    const opts={top:0,left:0,behavior:'auto'};
+    window.scrollTo(opts);
+    const seen=new Set();
+    const add=el=>{
+      if(!el||seen.has(el)) return;
+      seen.add(el);
+      try{
+        if(typeof el.scrollTo==='function') el.scrollTo(opts);
+        else{el.scrollTop=0;el.scrollLeft=0;}
+      }catch{}
+    };
+    add(document.scrollingElement);
+    add(document.documentElement);
+    add(document.body);
+    add(document.getElementById('root'));
+    document.querySelectorAll('.app, .main').forEach(add);
+  }catch{}
+}

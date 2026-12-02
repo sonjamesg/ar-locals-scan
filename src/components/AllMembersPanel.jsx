@@ -3,7 +3,7 @@ import {noDash} from '../lib/noDash.js';
 import {ExtWarning} from './ExtensionHelp.jsx';
 import {MIN_CHECK_EXT} from '../lib/attendeeSync.js';
 import {isNew,isCancelled,isLinked,cardCounts,filterMembers,isUnchecked,isActiveChecked} from '../lib/memberFilters.js';
-import {PAGE_SIZES,clampPage,pageCount,pageItems,pageSlice,readPageSize,showingLabel,writePageSize} from '../lib/pagination.js';
+import {PAGE_SIZES,clampPage,pageCount,pageItems,pageSlice,readPageSize,scrollToPageTop,showingLabel,writePageSize} from '../lib/pagination.js';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));const DELAY=1500;const WORKERS=5;
 function Status({h}){if(h._st==='checking')return <span className="muted">Checking…</span>;if(h._st==='queued')return <span className="muted">Queued</span>;
  if(h._err)return <span className="err">{noDash(h._err)} <b className="contact-admin inline">· contact admin - James</b></span>;return <StatusChip h={h}/>;}
@@ -27,7 +27,7 @@ function Pager({page,pages,total,pageSize,onPage,onPageSize,compact}){
 export default function AllMembersPanel({onMsg,memberId,onOpenMember,onCloseMember}){const[rows,setRows]=useState(null);const[q,setQ]=useState('');const[sf,setSf]=useState('all');const[size,setSize]=useState('10');const[custom,setCustom]=useState('100');
  const[mode,setMode]=useState('unchecked');const[from,setFrom]=useState(1);const[run,setRun]=useState(null);const[sel,setSel]=useState(null);const[cf,setCf]=useState('all');const ctl=useRef({});const[block,setBlock]=useState(null);
  const[page,setPage]=useState(1);const[pageSize,setPageSize]=useState(()=>readPageSize());
- const listRef=useRef(null);const skipScroll=useRef(true);
+ const skipScroll=useRef(true);
  const load=async()=>{const{data,error}=await sb.rpc('list_members');if(error)onMsg({err:1,t:error.message});setRows(data||[]);};useEffect(()=>{load();},[]);
  const patch=(id,p)=>setRows(rs=>rs.map(r=>r.id===id?{...r,...p}:r));
  const eligible=(rows||[]).filter(r=>r.bookwhen_customer_id||(r.email||'').includes('@'));const n=Math.max(1,Math.min(200,parseInt(size==='custom'?custom:size)||1));
@@ -58,7 +58,7 @@ export default function AllMembersPanel({onMsg,memberId,onOpenMember,onCloseMemb
  const unchecked=(rows||[]).filter(isUnchecked).length,active=(rows||[]).filter(isActiveChecked).length,cancelled=(rows||[]).filter(isCancelled).length;
  useEffect(()=>{setPage(1);},[sf,cf,q]);
  useEffect(()=>{setPage(p=>clampPage(p,shown.length,pageSize));},[shown.length,pageSize]);
- useEffect(()=>{if(skipScroll.current){skipScroll.current=false;return;}listRef.current?.scrollIntoView({block:'start'});},[safePage,pageSize]);
+ useEffect(()=>{if(skipScroll.current){skipScroll.current=false;return;}scrollToPageTop();},[safePage,pageSize]);
  const open=h=>{if(onOpenMember)onOpenMember(h.id);else setSel(h);};
  const close=()=>{if(onCloseMember)onCloseMember();else setSel(null);};
  const changePageSize=n=>setPageSize(writePageSize(n));
@@ -98,7 +98,7 @@ export default function AllMembersPanel({onMsg,memberId,onOpenMember,onCloseMemb
   </div>
   <input className="big-input" value={q} onChange={e=>setQ(e.target.value)} placeholder="Filter list by name, email or LCL…"/>
   {rows!==null&&<Pager compact page={safePage} pages={pages} total={shown.length} pageSize={pageSize} onPage={setPage} onPageSize={changePageSize}/>}
-  <ul className="hits" ref={listRef}>{rows===null&&<li className="muted">Loading…</li>}
+  <ul className="hits">{rows===null&&<li className="muted">Loading…</li>}
    {rows!==null&&!visible.length&&<li className="muted">No members match this filter.</li>}
    {visible.map(h=><li key={h.id} className={'hit-row'+(h._st==='checking'?' checking':'')}><button className="hit hit-grid" onClick={()=>open(h)}><MemberRowCells h={h} newBadge={<NewBadge h={h}/>} status={<Status h={h}/>}/></button><OpenBtn h={h}/></li>)}
   </ul>
