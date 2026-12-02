@@ -3,6 +3,7 @@ import {noDash} from './lib/noDash.js';
 import './styles.css';import {sb} from './lib.js';
 import Header from './components/Header.jsx';import StatusCard from './components/StatusCard.jsx';import LinkPanel from './components/LinkPanel.jsx';import PinGate from './components/PinGate.jsx';import {LostPanel,QueuePanel,PendingPanel} from './components/LostPanel.jsx';import {label,memberById} from './components/Members.jsx';import {isUnchecked} from './lib/memberFilters.js';import AllMembersPanel from './components/AllMembersPanel.jsx';
 import FeedbackPanel from './components/FeedbackPanel.jsx';
+import DeskChat from './components/DeskChat.jsx';
 import FeedbackPage from './components/FeedbackPage.jsx';
 import VisitsPanel from './components/VisitsPanel.jsx';
 import SessionsPanel from './components/SessionsPanel.jsx';
@@ -23,7 +24,7 @@ function App(){const inp=useRef();const[code,setCode]=useState('');const[res,set
  useEffect(()=>{if(viewHold.current!=='feedback'&&view==='feedback') setPrevView(viewHold.current);viewHold.current=view;},[view]);
  const[fb,setFb]=useState(null); // null | 'compose'
  const[searchPrefill,setSearchPrefill]=useState('');
- const focus=()=>setTimeout(()=>{if(document.querySelector('[aria-modal="true"]'))return;inp.current?.focus();},0);
+ const focus=()=>setTimeout(()=>{if(document.querySelector('[aria-modal="true"]'))return;if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.dchat'))return;inp.current?.focus();},0);
  useEffect(()=>{if(view==='scan') focus();},[view]);
  function scan(e){e.preventDefault();runScan(code.trim());}
  async function runScan(b){if(!b||viewRef.current!=='scan')return;setMsg(null);setCode('');
@@ -86,6 +87,7 @@ function App(){const inp=useRef();const[code,setCode]=useState('');const[res,set
    {msg&&<div className={`toast ${msg.err?'err':''}`}>{noDash(msg.t)}</div>}
   </main><footer className="foot"><span>Atlantic Reach Leisure · Locals Card</span><span className="foot-right"><ExtFooter/><span className="foot-sep" aria-hidden="true">·</span><button type="button" className="foot-fb" onClick={()=>{setFb(null);go('feedback');}}>Feedback</button><span className="foot-ver"> · v2.0</span></span></footer>
   <FeedbackPanel open={fb} onClose={()=>setFb(null)} onSeeAll={()=>go('feedback')}/>
+  <DeskChat onClosed={()=>{if(viewRef.current==='scan')focus();}}/>
 </div>;}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{scope:import.meta.env.BASE_URL}).catch(()=>{}));
 createRoot(document.getElementById('root')).render(<PinGate><App/></PinGate>);
