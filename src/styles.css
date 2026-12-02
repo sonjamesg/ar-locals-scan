@@ -723,3 +723,22 @@ body{font-family:var(--font);color:var(--txt);background:var(--bg);-webkit-font-
 .vis-filterbar .btn{margin:0}
 .vis-empty-flag{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 14px;border:1.5px dashed var(--line);border-radius:12px;background:#fff;color:var(--mut)}
 .vis-empty-flag p{margin:0}
+
+/* All members pagination */
+.am-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:8px 0 0;padding:8px 0;color:var(--mut);font:600 13px var(--font)}
+.am-pager-top{margin:10px 0 0;padding:4px 0 0}
+.am-pager-bottom{margin:2px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
+.am-pager-label{color:var(--txt);font-weight:600}
+.am-pager-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.am-pager-nav .btn{min-width:36px}
+.am-pager-gap{padding:0 6px;color:var(--mut);font-weight:700;letter-spacing:0}
+.am-pager-size{display:flex;align-items:center;gap:8px;margin:0;font:700 11px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.am-pager-size select{height:34px;padding:4px 8px;min-width:72px}
+@media(max-width:700px){
+  .am-pager{flex-direction:column;align-items:stretch}
+  .am-pager-nav{justify-content:center}
+}
+
+/* Dedicated Sessions page: same panel, roomier height */
+.sess-page{max-height:none;}
+.sess-page .sess-scroll{max-height:none;}

@@ -8,9 +8,23 @@ import VisitsPanel from './components/VisitsPanel.jsx';
 import SessionsPanel from './components/SessionsPanel.jsx';
 import {ExtFooter} from './components/ExtensionHelp.jsx';
 import {safeDeskView} from './lib/memberNotFound.js';
-function App(){const inp=useRef();const[code,setCode]=useState('');const[res,setRes]=useState(null);const[msg,setMsg]=useState(null);const ALLOWED=['scan','lost','pending','queue','all','visits','feedback'];const[view,setView]=useState(()=>safeDeskView('scan',ALLOWED));const[prevView,setPrevView]=useState('scan');const viewHold=useRef('scan');const go=v=>{const next=safeDeskView(v,ALLOWED);if(viewHold.current!=='feedback'&&next==='feedback') setPrevView(viewHold.current);viewHold.current=next;setView(next);};const[fb,setFb]=useState(null); // null | 'compose'
+import {DESK_VIEWS,parseDeskHash,formatDeskHash} from './lib/deskHash.js';
+function App(){const inp=useRef();const[code,setCode]=useState('');const[res,setRes]=useState(null);const[msg,setMsg]=useState(null);const ALLOWED=DESK_VIEWS;
+ const[route,setRoute]=useState(()=>parseDeskHash(typeof location!=='undefined'?location.hash:''));
+ const view=safeDeskView(route.view,ALLOWED);
+ const[prevView,setPrevView]=useState('scan');const viewHold=useRef('scan');
+ const go=(v,opts={})=>{const next=safeDeskView(v,ALLOWED);const hash=formatDeskHash({view:next,memberId:opts.memberId,visitMemberId:opts.visitMemberId});
+  if(opts.replace){history.replaceState(null,'',hash);setRoute(parseDeskHash(hash));return;}
+  if(formatDeskHash(parseDeskHash(location.hash))!==hash) location.hash=hash;
+  else setRoute(parseDeskHash(hash));};
+ useEffect(()=>{const apply=()=>setRoute(parseDeskHash(location.hash));
+  if(!location.hash) history.replaceState(null,'',formatDeskHash({view:'scan'}));
+  apply();window.addEventListener('hashchange',apply);return()=>window.removeEventListener('hashchange',apply);},[]);
+ useEffect(()=>{if(viewHold.current!=='feedback'&&view==='feedback') setPrevView(viewHold.current);viewHold.current=view;},[view]);
+ const[fb,setFb]=useState(null); // null | 'compose'
  const[searchPrefill,setSearchPrefill]=useState('');
- const focus=()=>setTimeout(()=>{if(document.querySelector('[aria-modal="true"]'))return;inp.current?.focus();},0);useEffect(focus,[]);
+ const focus=()=>setTimeout(()=>{if(document.querySelector('[aria-modal="true"]'))return;inp.current?.focus();},0);
+ useEffect(()=>{if(view==='scan') focus();},[view]);
  function scan(e){e.preventDefault();runScan(code.trim());}
  async function runScan(b){if(!b||viewRef.current!=='scan')return;setMsg(null);setCode('');
   // Scan desk only: record_scan_visit (lookup_card stays read-only for Search/Check/link).
@@ -52,7 +66,7 @@ function App(){const inp=useRef();const[code,setCode]=useState('');const[res,set
  const s=res?.status;
  return <div className="app"><Header onOpenFeedback={v=>setFb(v||'compose')} onLock={()=>setFb(null)}/>
   <main className="main">
-   <nav className="row tabs"><button className={`btn ${view==='scan'?'primary':'ghost'}`} onClick={()=>{go('scan');focus();}}>Scan</button><button className={`btn ${view==='lost'?'primary':'ghost'}`} onClick={()=>{setSearchPrefill('');go('lost');setMsg(null);}}>Search Users</button><button className={`btn ${view==='pending'?'primary':'ghost'}`} onClick={()=>{go('pending');setMsg(null);}}>Pending cards</button><button className={`btn ${view==='queue'?'primary':'ghost'}`} onClick={()=>{go('queue');setMsg(null);}}>Lost cards</button><button className={`btn ${view==='all'?'primary':'ghost'}`} onClick={()=>{go('all');setMsg(null);}}>All members</button><button className={`btn ${view==='visits'?'primary':'ghost'}`} onClick={()=>{go('visits');setMsg(null);}}>Visits</button></nav>
+   <nav className="row tabs"><button className={`btn ${view==='scan'?'primary':'ghost'}`} onClick={()=>{go('scan');focus();}}>Scan</button><button className={`btn ${view==='lost'?'primary':'ghost'}`} onClick={()=>{setSearchPrefill('');go('lost');setMsg(null);}}>Search Users</button><button className={`btn ${view==='sessions'?'primary':'ghost'}`} onClick={()=>{go('sessions');setMsg(null);}}>Sessions</button><button className={`btn ${view==='pending'?'primary':'ghost'}`} onClick={()=>{go('pending');setMsg(null);}}>Pending cards</button><button className={`btn ${view==='queue'?'primary':'ghost'}`} onClick={()=>{go('queue');setMsg(null);}}>Lost cards</button><button className={`btn ${view==='all'?'primary':'ghost'}`} onClick={()=>{go('all');setMsg(null);}}>All members</button><button className={`btn ${view==='visits'?'primary':'ghost'}`} onClick={()=>{go('visits');setMsg(null);}}>Visits</button></nav>
    {view==='scan'&&<div className="scan-layout"><div className="scan-card"><form className="scan" onSubmit={scan}><label htmlFor="scan">Scan card</label>
     <div className="scan-row"><input id="scan" ref={inp} value={code} onChange={e=>setCode(e.target.value)} placeholder="Barcode appears here when scanned…" autoComplete="off" autoFocus className="scan-input"/>
     <button className="btn primary lg">Check</button>{res&&<button type="button" className="btn success lg scan-clear" onClick={()=>{setRes(null);setMsg(null);focus();}}>Clear</button>}</div></form>
@@ -62,11 +76,12 @@ function App(){const inp=useRef();const[code,setCode]=useState('');const[res,set
   <div className="scan-side">
    <SessionsPanel onSearchName={q=>{setSearchPrefill(q||'');setMsg(null);go('lost');}}/>
   </div></div>}
-   {view==='lost'&&<LostPanel onMsg={setMsg} onDone={()=>setView('queue')} searchPrefill={searchPrefill}/>}
+   {view==='lost'&&<LostPanel onMsg={setMsg} onDone={()=>go('queue')} searchPrefill={searchPrefill}/>}
       {view==='pending'&&<PendingPanel onMsg={setMsg}/>}
    {view==='queue'&&<QueuePanel onMsg={setMsg}/>}
-   {view==='all'&&<AllMembersPanel onMsg={setMsg}/>}
-   {view==='visits'&&<VisitsPanel onMsg={setMsg}/>}
+   {view==='all'&&<AllMembersPanel onMsg={setMsg} memberId={route.memberId} onOpenMember={id=>go('all',{memberId:id})} onCloseMember={()=>go('all')}/>}
+   {view==='visits'&&<VisitsPanel onMsg={setMsg} visitMemberId={route.visitMemberId} onOpenVisit={id=>go('visits',{visitMemberId:id})} onCloseVisit={()=>go('visits')}/>}
+   {view==='sessions'&&<SessionsPanel variant="page" onSearchName={q=>{setSearchPrefill(q||'');setMsg(null);go('lost');}}/>}
    {view==='feedback'&&<FeedbackPage onBack={()=>go(prevView||'scan')} onWrite={()=>setFb('compose')}/>}
    {msg&&<div className={`toast ${msg.err?'err':''}`}>{noDash(msg.t)}</div>}
   </main><footer className="foot"><span>Atlantic Reach Leisure · Locals Card</span><span className="foot-right"><ExtFooter/><span className="foot-sep" aria-hidden="true">·</span><button type="button" className="foot-fb" onClick={()=>{setFb(null);go('feedback');}}>Feedback</button><span className="foot-ver"> · v2.0</span></span></footer>

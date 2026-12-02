@@ -3,11 +3,31 @@ import {noDash} from '../lib/noDash.js';
 import {ExtWarning} from './ExtensionHelp.jsx';
 import {MIN_CHECK_EXT} from '../lib/attendeeSync.js';
 import {isNew,isCancelled,isLinked,cardCounts,filterMembers,isUnchecked,isActiveChecked} from '../lib/memberFilters.js';
+import {PAGE_SIZES,clampPage,pageCount,pageItems,pageSlice,readPageSize,showingLabel,writePageSize} from '../lib/pagination.js';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));const DELAY=1500;const WORKERS=5;
 function Status({h}){if(h._st==='checking')return <span className="muted">Checking…</span>;if(h._st==='queued')return <span className="muted">Queued</span>;
  if(h._err)return <span className="err">{noDash(h._err)} <b className="contact-admin inline">· contact admin - James</b></span>;return <StatusChip h={h}/>;}
-export default function AllMembersPanel({onMsg}){const[rows,setRows]=useState(null);const[q,setQ]=useState('');const[sf,setSf]=useState('all');const[size,setSize]=useState('10');const[custom,setCustom]=useState('100');
+function Pager({page,pages,total,pageSize,onPage,onPageSize,compact}){
+  return <div className={'am-pager'+(compact?' am-pager-top':' am-pager-bottom')} role="navigation" aria-label="Member list pages">
+    <span className="am-pager-label">{showingLabel(page,pageSize,total)}</span>
+    <div className="am-pager-nav">
+      <button type="button" className="btn ghost sm" disabled={page<=1} onClick={()=>onPage(page-1)}>Previous</button>
+      {pageItems(page,pages).map((it,i)=>it==='...'
+        ? <span key={'e'+i} className="am-pager-gap" aria-hidden="true">...</span>
+        : <button type="button" key={it} className={'btn sm '+(it===page?'primary':'ghost')} aria-current={it===page?'page':undefined} onClick={()=>onPage(it)}>{it}</button>)}
+      <button type="button" className="btn ghost sm" disabled={page>=pages} onClick={()=>onPage(page+1)}>Next</button>
+    </div>
+    <label className="am-pager-size">Per page
+      <select value={pageSize} onChange={e=>onPageSize(Number(e.target.value))}>
+        {PAGE_SIZES.map(n=><option key={n} value={n}>{n}</option>)}
+      </select>
+    </label>
+  </div>;
+}
+export default function AllMembersPanel({onMsg,memberId,onOpenMember,onCloseMember}){const[rows,setRows]=useState(null);const[q,setQ]=useState('');const[sf,setSf]=useState('all');const[size,setSize]=useState('10');const[custom,setCustom]=useState('100');
  const[mode,setMode]=useState('unchecked');const[from,setFrom]=useState(1);const[run,setRun]=useState(null);const[sel,setSel]=useState(null);const[cf,setCf]=useState('all');const ctl=useRef({});const[block,setBlock]=useState(null);
+ const[page,setPage]=useState(1);const[pageSize,setPageSize]=useState(()=>readPageSize());
+ const listRef=useRef(null);const skipScroll=useRef(true);
  const load=async()=>{const{data,error}=await sb.rpc('list_members');if(error)onMsg({err:1,t:error.message});setRows(data||[]);};useEffect(()=>{load();},[]);
  const patch=(id,p)=>setRows(rs=>rs.map(r=>r.id===id?{...r,...p}:r));
  const eligible=(rows||[]).filter(r=>r.bookwhen_customer_id||(r.email||'').includes('@'));const n=Math.max(1,Math.min(200,parseInt(size==='custom'?custom:size)||1));
@@ -31,9 +51,24 @@ export default function AllMembersPanel({onMsg}){const[rows,setRows]=useState(nu
   onMsg({t:`${stopped?'Stopped':'Batch done'}: ${ok} checked, ${bad} errors`});if(mode==='range')setFrom(f=>f+list.length);}
  const busy=run&&!run.done;
  const shown=filterMembers(rows,{status:sf,card:cf,q});
+ const pages=pageCount(shown.length,pageSize);
+ const safePage=clampPage(page,shown.length,pageSize);
+ const visible=pageSlice(shown,safePage,pageSize);
  const cards=cardCounts(rows);
  const unchecked=(rows||[]).filter(isUnchecked).length,active=(rows||[]).filter(isActiveChecked).length,cancelled=(rows||[]).filter(isCancelled).length;
- if(sel)return <section className="panel"><h2>All members</h2><Selected h={sel} onClear={()=>setSel(null)} onUpdate={h=>{setSel(h);patch(h.id,h);}}><MarkLost h={sel} onMarked={h=>{setSel(h);patch(h.id,h);}}/><UnlinkCard h={sel} onUnlinked={h=>{setSel(h);patch(h.id,h);}}/></Selected></section>;
+ useEffect(()=>{setPage(1);},[sf,cf,q]);
+ useEffect(()=>{setPage(p=>clampPage(p,shown.length,pageSize));},[shown.length,pageSize]);
+ useEffect(()=>{if(skipScroll.current){skipScroll.current=false;return;}listRef.current?.scrollIntoView({block:'start'});},[safePage,pageSize]);
+ const open=h=>{if(onOpenMember)onOpenMember(h.id);else setSel(h);};
+ const close=()=>{if(onCloseMember)onCloseMember();else setSel(null);};
+ const changePageSize=n=>setPageSize(writePageSize(n));
+ const chosen=memberId!=null?(rows||[]).find(r=>String(r.id)===String(memberId)):sel;
+ const showProfile=memberId!=null||!!sel;
+ if(showProfile){
+  if(rows===null)return <section className="panel"><h2>All members</h2><p className="muted">Loading…</p></section>;
+  if(!chosen)return <section className="panel"><h2>All members</h2><p>This member is not on the desk.</p><button type="button" className="btn ghost" onClick={close}>Back</button></section>;
+  return <section className="panel"><h2>All members</h2><Selected h={chosen} onClear={close} onUpdate={h=>{if(!onOpenMember)setSel(h);patch(h.id,h);}}><MarkLost h={chosen} onMarked={h=>{if(!onOpenMember)setSel(h);patch(h.id,h);}}/><UnlinkCard h={chosen} onUnlinked={h=>{if(!onOpenMember)setSel(h);patch(h.id,h);}}/></Selected></section>;
+ }
  return <section className="panel"><h2>All members</h2>
   {rows&&<div className="am-stats">
    <div className="am-stat"><b>{rows.length}</b><span>Members</span></div>
@@ -62,7 +97,10 @@ export default function AllMembersPanel({onMsg}){const[rows,setRows]=useState(nu
    {[['all',`All cards`],['linked',`Linked (${cards.linked})`],['unlinked',`Unlinked (${cards.unlinked})`]].map(([k,l])=><button key={'c'+k} type="button" className={'btn '+(cf===k?'primary':'ghost')} onClick={()=>setCf(k)} title={k==='unlinked'?'Members still needing a card link':k==='linked'?'Members with an active card':''}>{l}</button>)}
   </div>
   <input className="big-input" value={q} onChange={e=>setQ(e.target.value)} placeholder="Filter list by name, email or LCL…"/>
-  <ul className="hits">{rows===null&&<li className="muted">Loading…</li>}
-   {shown.slice(0,300).map(h=><li key={h.id} className={'hit-row'+(h._st==='checking'?' checking':'')}><button className="hit hit-grid" onClick={()=>setSel(h)}><MemberRowCells h={h} newBadge={<NewBadge h={h}/>} status={<Status h={h}/>}/></button><OpenBtn h={h}/></li>)}
-   {shown.length>300&&<li className="muted">Showing 300 of {shown.length}. Filter to narrow</li>}</ul>
+  {rows!==null&&<Pager compact page={safePage} pages={pages} total={shown.length} pageSize={pageSize} onPage={setPage} onPageSize={changePageSize}/>}
+  <ul className="hits" ref={listRef}>{rows===null&&<li className="muted">Loading…</li>}
+   {rows!==null&&!visible.length&&<li className="muted">No members match this filter.</li>}
+   {visible.map(h=><li key={h.id} className={'hit-row'+(h._st==='checking'?' checking':'')}><button className="hit hit-grid" onClick={()=>open(h)}><MemberRowCells h={h} newBadge={<NewBadge h={h}/>} status={<Status h={h}/>}/></button><OpenBtn h={h}/></li>)}
+  </ul>
+  {rows!==null&&shown.length>0&&<Pager page={safePage} pages={pages} total={shown.length} pageSize={pageSize} onPage={setPage} onPageSize={changePageSize}/>}
  </section>;}

@@ -77,7 +77,7 @@ function SessionRow({s, nameGroup, onSearchName}){
   </li>;
 }
 
-export default function SessionsPanel({onSearchName}){
+export default function SessionsPanel({onSearchName,variant}){
   const[loading,setLoading]=useState(true);
   const[err,setErr]=useState('');
   const[errKind,setErrKind]=useState('');
@@ -177,7 +177,7 @@ export default function SessionsPanel({onSearchName}){
   const sum=snapshotSummary(snapshots);
   const lastCap=snapshots.reduce((m,s)=>Math.max(m, Date.parse(s.captured_at||0)||0),0);
 
-  return <section className="panel sess-panel" aria-live="polite">
+  return <section className={"panel sess-panel"+(variant==='page'?' sess-page':'')} aria-live="polite">
     <div className="sess-head">
       <div>
         <h3 className="sess-h"><IconClock className="sess-h-ico"/>Sessions now</h3>

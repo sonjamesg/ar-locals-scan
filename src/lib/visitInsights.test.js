@@ -58,7 +58,7 @@ describe('visits board + profile UI',()=>{
   it('board: columns, top 3, search, sort, flagged filter, rows open profile, email shown as name without (email)',()=>{
     for(const t of ['>#<','>Member<','>Days<','>Check-ins<','>Last visit<'])assert.ok(vp.includes(t),t);
     assert.match(vp,/' top top'\+r\.rank/);assert.match(vp,/Find on the board by name or email/);assert.match(vp,/Flagged \(\{flaggedN\}\)/);
-    assert.match(vp,/onClick=\{\(\)=>setSel\(r\)\}/);assert.match(vp,/vis-name vis-name-email">\{r\.email\|\|'Member'\}/);assert.doesNotMatch(vp,/\(\$\{?r\.email/);
+    assert.match(vp,/setSel\(r\)/);assert.match(vp,/onOpenVisit\?\.\(r\.member_id\)/);assert.match(vp,/vis-name vis-name-email">\{r\.email\|\|'Member'\}/);assert.doesNotMatch(vp,/\(\$\{?r\.email/);
     assert.match(bits,/Worth checking/);assert.match(bits,/Possible card sharing/);
   });
   it('profile: back, every check-in, stats, 4 charts, on-file details, hints copy',()=>{
@@ -88,6 +88,6 @@ describe('visits flagged filter never traps you',()=>{
     assert.match(vp,/Showing flagged only \(\{flaggedN\}\)<\/span><button[^>]*onClick=\{\(\)=>setOnly\('all'\)\}>Show all</);
     assert.match(vp,/Nobody is flagged for card sharing this month\./);
     assert.match(vp,/onClick=\{\(\)=>\{setOnly\('all'\);setQ\(''\);\}\}>Show all members</);
-    assert.match(vp,/onBack=\{\(\)=>setSel\(null\)\}/); // filter/sort/search state stays in the panel
+    assert.match(vp,/setSel\(null\)/);assert.match(vp,/onCloseVisit\?\.\(\)/); // filter/sort/search state stays in the panel
   });
 });

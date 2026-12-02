@@ -18,7 +18,7 @@ export function sortBoard(list,by){const a=[...list];const nm=r=>(boardName(r)||
   return a.sort(cmp);}
 export function filterBoard(list,q){const toks=queryTokens(q);if(!toks.length)return list;
   return list.filter(r=>{const hay=normWords([boardName(r),r.email].filter(Boolean).join(' '));const flat=hay.replace(/\s+/g,'');return toks.every(vs=>vs.some(t=>hay.includes(t)||flat.includes(t)));});}
-export default function VisitsPanel({onMsg}){
+export default function VisitsPanel({onMsg,visitMemberId,onOpenVisit,onCloseVisit}){
   const now=currentLondonMonth();
   const[year,setYear]=useState(now.year);const[month,setMonth]=useState(now.month);
   const[rows,setRows]=useState(null);const[raw,setRaw]=useState(null);const[err,setErr]=useState('');
@@ -42,7 +42,15 @@ export default function VisitsPanel({onMsg}){
   const shown=sortBoard(filterBoard(ranked,q),sort).filter(r=>only==='all'||(r.flag&&r.flag.severity!=='none'));
   const totalVisits=ranked.reduce((a,r)=>a+r.visit_count,0);const topDays=ranked.reduce((a,r)=>Math.max(a,r.distinct_days),0);
 
-  if(sel)return <section className="panel visits-panel"><VisitProfile row={sel} visits={insight.by.get(sel.member_id)||[]} norm={insight.norm} onBack={()=>setSel(null)}/></section>;
+  const routed=!!(onOpenVisit||onCloseVisit||visitMemberId!=null);
+  useEffect(()=>{
+    if(!routed)return;
+    if(visitMemberId==null){setSel(null);return;}
+    const row=(ranked||[]).find(r=>String(r.member_id)===String(visitMemberId));
+    if(row) setSel(row);
+  },[visitMemberId,ranked,routed]);
+
+  if(sel)return <section className="panel visits-panel"><VisitProfile row={sel} visits={insight.by.get(sel.member_id)||[]} norm={insight.norm} onBack={()=>{setSel(null);onCloseVisit?.();}}/></section>;
 
   return <section className="panel visits-panel">
     <div className="vis-head"><div><h2>Visits</h2><p className="vis-sub">Member of the month board. Ranked by days visited in {monthLabel(year,month)}.</p></div>
@@ -75,7 +83,7 @@ export default function VisitsPanel({onMsg}){
       {rows&&ranked.length>0&&!shown.length&&(only==='flagged'
         ?<div className="vis-empty vis-empty-flag"><p>{flaggedN===0?'Nobody is flagged for card sharing this month.':'No flagged member matches that search.'}</p><button type="button" className="btn primary" onClick={()=>{setOnly('all');setQ('');}}>Show all members</button></div>
         :<div className="muted vis-empty">No one on the board matches that search.</div>)}
-      {shown.map(r=>{const n=boardName(r);return <button type="button" role="row" key={r.member_id} className={'vis-tr vis-row'+(r.rank<=3?' top top'+r.rank:'')+(r.flag&&r.flag.severity!=='none'?' flagged':'')} onClick={()=>setSel(r)} title="Open visit profile">
+      {shown.map(r=>{const n=boardName(r);return <button type="button" role="row" key={r.member_id} className={'vis-tr vis-row'+(r.rank<=3?' top top'+r.rank:'')+(r.flag&&r.flag.severity!=='none'?' flagged':'')} onClick={()=>{setSel(r);onOpenVisit?.(r.member_id);}} title="Open visit profile">
         <span className="vis-rank" role="cell">{r.rank<=3?<span className={'vis-trophy t'+r.rank} title={['1st place','2nd place','3rd place'][r.rank-1]} aria-label={['1st place','2nd place','3rd place'][r.rank-1]}><IconTrophy/><b>{r.rank}</b></span>:<i>{r.rank}</i>}</span>
         <span className="vis-who" role="cell"><span className="vis-ava" aria-hidden="true"><IconUser/></span><span className="vis-namebox">{n?<><span className="vis-name">{n}</span>{r.email&&<span className="vis-email">{r.email}</span>}</>:<span className="vis-name vis-name-email">{r.email||'Member'}</span>}</span></span>
         <span className="num" role="cell"><b>{r.distinct_days}</b><small>day{r.distinct_days===1?'':'s'}</small></span>
