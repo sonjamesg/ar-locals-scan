@@ -6,44 +6,40 @@ import {fileURLToPath} from 'node:url';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>readFileSync(join(root,p),'utf8');
 
-describe('All members header v2',()=>{
+describe('All members header (original tiles, batch in Advanced)',()=>{
   const a=read('components/AllMembersPanel.jsx');
   const css=read('styles.css');
-  it('uses a hero member count and drops the 6-tile / Checkable strip',()=>{
-    assert.match(a,/am-hero-n/);
-    assert.match(a,/Members on the desk/);
-    assert.doesNotMatch(a,/Checkable/);
-    assert.doesNotMatch(a,/am-stats/);
-    assert.doesNotMatch(a,/am-filter/);
+  it('keeps the original six stat tiles and two filter chip rows',()=>{
+    assert.match(a,/className="am-stats"/);
+    assert.match(a,/<span>Members<\/span>/);
+    assert.match(a,/<span>Checkable<\/span>/);
+    assert.match(a,/<span>Unchecked<\/span>/);
+    assert.match(a,/<span>Active<\/span>/);
+    assert.match(a,/<span>Cancelled<\/span>/);
+    assert.match(a,/<span>Need card<\/span>/);
+    assert.match(a,/className="am-filter"/);
+    assert.match(a,/\['unchecked',`Unchecked \(\$\{unchecked\}\)`\]/);
+    assert.match(a,/\['unlinked',`Unlinked \(\$\{cards\.unlinked\}\)`\]/);
+    assert.doesNotMatch(a,/am-hero-n/);
+    assert.doesNotMatch(a,/Members on the desk/);
   });
-  it('groups filters as labelled Status and Card controls, with search beside the hero',()=>{
-    assert.match(a,/aria-label="Status"/);
-    assert.match(a,/aria-label="Card"/);
-    assert.match(a,/label="Need card"/);
-    assert.match(a,/Members with no fob linked yet/);
-    assert.match(a,/className="big-input am-search"/);
-    assert.match(a,/setSf\('unchecked'\)|setSf\(sf==='unchecked'\?'all':'unchecked'\)/);
-    assert.match(a,/setCf\(cf==='unlinked'\?'all':'unlinked'\)/);
-  });
-  it('hides batch check behind a closed Advanced toggle (remembered, default closed)',()=>{
+  it('hides batch check behind a simple Advanced toggle, closed by default',()=>{
     assert.match(a,/ADV_KEY='ar-desk-all-members-advanced'/);
     assert.match(a,/useState\(\(\)=>readAdv\(\)\)/);
     assert.match(a,/>Advanced </);
     assert.match(a,/aria-expanded=\{adv\}/);
-    assert.match(a,/\(adv\|\|busy\)&&<div className="am-adv-body">/);
+    assert.match(a,/\(adv\|\|busy\)&&/);
     assert.match(a,/Batch size/);
     assert.match(a,/>Check \{n\}</);
-    // Batch controls are not rendered on the default (closed, idle) view
-    const body=a.slice(a.indexOf('className="am-adv"'));
     assert.ok(a.indexOf('className="am-adv"') < a.indexOf('className="batch-card"'));
-    assert.match(body,/\(adv\|\|busy\)&&<div className="am-adv-body">[\s\S]*batch-card/);
+    assert.ok(a.indexOf('className="am-adv"') < a.indexOf('className="am-filter"'));
     assert.match(a,/localStorage\.getItem\(ADV_KEY\)\)==='1'/);
+    assert.match(css,/\.am-adv-toggle\{/);
   });
-  it('styles the header in navy and white, with no em dashes',()=>{
-    assert.match(css,/\.am-hero-n\{[^}]*color:var\(--brand\)/);
-    assert.match(css,/\.am-seg-btn\.on\{[^}]*background:var\(--brand\)/);
-    assert.match(css,/\.am-adv-toggle\{[^}]*font:600 12px/);
+  it('keeps pagination and has no em dashes',()=>{
+    assert.match(a,/>Previous</);
+    assert.match(a,/>Next</);
+    assert.match(a,/scrollToPageTop\(\)/);
     assert.doesNotMatch(a,/\u2014|&mdash;/);
-    assert.doesNotMatch(css,/\u2014|&mdash;/);
   });
 });

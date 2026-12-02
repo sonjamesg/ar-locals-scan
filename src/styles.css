@@ -743,41 +743,10 @@ body{font-family:var(--font);color:var(--txt);background:var(--bg);-webkit-font-
 .sess-page{max-height:none;}
 .sess-page .sess-scroll{max-height:none;}
 
-
-/* All members header v2: hero + Status/Card filters, batch in Advanced */
-.am-panel{padding-bottom:20px}
-.am-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px;margin:4px 0 18px}
-.am-hero{display:flex;flex-direction:column;gap:2px;min-width:0}
-.am-hero-n{font:800 44px/1 var(--font);color:var(--brand);letter-spacing:-.03em}
-.am-hero-k{font:700 14px var(--font);color:var(--txt)}
-.am-hero-s{margin:2px 0 0;font:500 13px/1.35 var(--font);color:var(--mut);max-width:36ch}
-.am-search{flex:1 1 260px;max-width:420px;margin:0;width:100%}
-.am-groups{display:flex;flex-wrap:wrap;gap:18px 32px;margin:0 0 6px}
-.am-group{display:flex;flex-direction:column;gap:8px;min-width:0}
-.am-group-k{font:700 11px var(--font);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
-.am-seg{display:flex;flex-wrap:wrap;gap:8px}
-.am-seg-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:0;min-width:92px;cursor:pointer;font:inherit;color:var(--txt);box-shadow:none}
-.am-seg-btn:hover{border-color:var(--line-strong);background:var(--brand-soft)}
-.am-seg-btn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.am-seg-btn.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.am-seg-btn b{font:800 22px/1.1 var(--font);color:var(--txt)}
-.am-seg-btn .am-seg-l{font:600 12px/1.25 var(--font);color:var(--mut)}
-.am-seg-btn .am-seg-hint{font:500 11px/1.3 var(--font);color:var(--mut);max-width:22ch}
-.am-seg-btn.on b,.am-seg-btn.on .am-seg-l,.am-seg-btn.on .am-seg-hint{color:#fff}
-.am-seg-btn.on .am-seg-l,.am-seg-btn.on .am-seg-hint{color:rgba(255,255,255,.86)}
-.am-seg-btn.tone-ok b{color:var(--ok)}
-.am-seg-btn.tone-warn b{color:var(--warn)}
-.am-seg-btn.tone-bad b{color:var(--bad)}
-.am-seg-btn.on.tone-ok b,.am-seg-btn.on.tone-warn b,.am-seg-btn.on.tone-bad b{color:#fff}
-.am-adv{margin:12px 0 2px}
+/* All members: batch check sits in a simple Advanced toggle */
+.am-adv{margin:0 0 10px}
 .am-adv-toggle{display:inline-flex;align-items:center;gap:6px;margin:0;padding:2px 0;border:0;background:transparent;font:600 12px var(--font);color:var(--mut);cursor:pointer;min-height:0}
 .am-adv-toggle:hover{color:var(--brand)}
 .am-adv-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:4px}
-.am-adv-body{margin-top:10px}
-.am-adv-note{margin:0 0 8px;font-size:13px}
+.am-adv-body{margin-top:8px}
 .am-adv .batch-card{margin:0}
-@media(max-width:700px){
-  .am-hero-n{font-size:36px}
-  .am-search{max-width:none;flex-basis:100%}
-  .am-seg-btn{flex:1 1 140px;min-width:calc(50% - 8px)}
-}
