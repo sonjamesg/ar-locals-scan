@@ -7,6 +7,16 @@ import {PAGE_SIZES,clampPage,pageCount,pageItems,pageSlice,readPageSize,scrollTo
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));const DELAY=1500;const WORKERS=5;
 function Status({h}){if(h._st==='checking')return <span className="muted">Checking…</span>;if(h._st==='queued')return <span className="muted">Queued</span>;
  if(h._err)return <span className="err">{noDash(h._err)} <b className="contact-admin inline">· contact admin - James</b></span>;return <StatusChip h={h}/>;}
+const ADV_KEY='ar-desk-all-members-advanced';
+function readAdv(){try{return (typeof localStorage!=='undefined'&&localStorage.getItem(ADV_KEY))==='1';}catch{return false;}}
+function writeAdv(on){try{if(typeof localStorage!=='undefined') localStorage.setItem(ADV_KEY,on?'1':'0');}catch{}return on;}
+function Seg({on,label,count,hint,tone,title,onClick}){
+  return <button type="button" className={'am-seg-btn'+(on?' on':'')+(tone?' tone-'+tone:'')} aria-pressed={!!on} title={title||hint||''} onClick={onClick}>
+    {count!=null&&<b>{count}</b>}
+    <span className="am-seg-l">{label}</span>
+    {hint&&<span className="am-seg-hint">{hint}</span>}
+  </button>;
+}
 function Pager({page,pages,total,pageSize,onPage,onPageSize,compact}){
   return <div className={'am-pager'+(compact?' am-pager-top':' am-pager-bottom')} role="navigation" aria-label="Member list pages">
     <span className="am-pager-label">{showingLabel(page,pageSize,total)}</span>
@@ -26,13 +36,13 @@ function Pager({page,pages,total,pageSize,onPage,onPageSize,compact}){
 }
 export default function AllMembersPanel({onMsg,memberId,onOpenMember,onCloseMember}){const[rows,setRows]=useState(null);const[q,setQ]=useState('');const[sf,setSf]=useState('all');const[size,setSize]=useState('10');const[custom,setCustom]=useState('100');
  const[mode,setMode]=useState('unchecked');const[from,setFrom]=useState(1);const[run,setRun]=useState(null);const[sel,setSel]=useState(null);const[cf,setCf]=useState('all');const ctl=useRef({});const[block,setBlock]=useState(null);
- const[page,setPage]=useState(1);const[pageSize,setPageSize]=useState(()=>readPageSize());
+ const[page,setPage]=useState(1);const[pageSize,setPageSize]=useState(()=>readPageSize());const[adv,setAdv]=useState(()=>readAdv());
  const skipScroll=useRef(true);
  const load=async()=>{const{data,error}=await sb.rpc('list_members');if(error)onMsg({err:1,t:error.message});setRows(data||[]);};useEffect(()=>{load();},[]);
  const patch=(id,p)=>setRows(rs=>rs.map(r=>r.id===id?{...r,...p}:r));
  const eligible=(rows||[]).filter(r=>r.bookwhen_customer_id||(r.email||'').includes('@'));const n=Math.max(1,Math.min(200,parseInt(size==='custom'?custom:size)||1));
  function pick(){const pool=mode==='unchecked'?eligible.filter(isUnchecked):eligible.slice(Math.max(0,from-1));return pool.slice(0,n);}
- async function start(){const b=await extGate(MIN_CHECK_EXT);setBlock(b);if(b)return;
+ async function start(){setAdv(true);writeAdv(true);const b=await extGate(MIN_CHECK_EXT);setBlock(b);if(b)return;
   const list=pick();if(!list.length)return onMsg({t:'Nothing to check in that range'});
   ctl.current={stop:false,pause:false};list.forEach(r=>patch(r.id,{_st:'queued',_err:null}));
   let ok=0,bad=0;setRun({i:0,total:list.length,ok,bad,paused:false});
@@ -55,7 +65,7 @@ export default function AllMembersPanel({onMsg,memberId,onOpenMember,onCloseMemb
  const safePage=clampPage(page,shown.length,pageSize);
  const visible=pageSlice(shown,safePage,pageSize);
  const cards=cardCounts(rows);
- const unchecked=(rows||[]).filter(isUnchecked).length,active=(rows||[]).filter(isActiveChecked).length,cancelled=(rows||[]).filter(isCancelled).length;
+ const unchecked=(rows||[]).filter(isUnchecked).length,active=(rows||[]).filter(isActiveChecked).length,cancelled=(rows||[]).filter(isCancelled).length,newN=(rows||[]).filter(isNew).length;
  useEffect(()=>{setPage(1);},[sf,cf,q]);
  useEffect(()=>{setPage(p=>clampPage(p,shown.length,pageSize));},[shown.length,pageSize]);
  useEffect(()=>{if(skipScroll.current){skipScroll.current=false;return;}scrollToPageTop();},[safePage,pageSize]);
@@ -69,35 +79,56 @@ export default function AllMembersPanel({onMsg,memberId,onOpenMember,onCloseMemb
   if(!chosen)return <section className="panel"><h2>All members</h2><p>This member is not on the desk.</p><button type="button" className="btn ghost" onClick={close}>Back</button></section>;
   return <section className="panel"><h2>All members</h2><Selected h={chosen} onClear={close} onUpdate={h=>{if(!onOpenMember)setSel(h);patch(h.id,h);}}><MarkLost h={chosen} onMarked={h=>{if(!onOpenMember)setSel(h);patch(h.id,h);}}/><UnlinkCard h={chosen} onUnlinked={h=>{if(!onOpenMember)setSel(h);patch(h.id,h);}}/></Selected></section>;
  }
- return <section className="panel"><h2>All members</h2>
-  {rows&&<div className="am-stats">
-   <div className="am-stat"><b>{rows.length}</b><span>Members</span></div>
-   <div className="am-stat"><b>{eligible.length}</b><span>Checkable</span></div>
-   <div className="am-stat warn"><b>{unchecked}</b><span>Unchecked</span></div>
-   <div className="am-stat ok"><b>{active}</b><span>Active</span></div>
-   <div className="am-stat bad"><b>{cancelled}</b><span>Cancelled</span></div>
-   <div className="am-stat warn" title="Members with no active card barcode, still need to link"><b>{cards.unlinked}</b><span>Need card</span></div></div>}
-  <div className="batch-card"><div className="batch" title={`Uses the Check user extension, ${WORKERS} members in parallel (${DELAY/1000}s pause per worker). Members without a CustomerID are looked up by email (CustomerID saved). Keep Bookwhen signed in.`}>
-   <label>Batch size<select value={size} onChange={e=>setSize(e.target.value)} disabled={busy}>{['5','10','25','50','100','200'].map(v=><option key={v}>{v}</option>)}<option value="custom">Custom…</option></select></label>
-   {size==='custom'&&<label>Count<input type="number" min="1" max="200" value={custom} onChange={e=>setCustom(e.target.value)} disabled={busy}/></label>}
-   <label>Which<select value={mode} onChange={e=>setMode(e.target.value)} disabled={busy}><option value="unchecked">Next unchecked</option><option value="range">Start from #</option></select></label>
-   {mode==='range'&&<label>From #<input type="number" min="1" max={eligible.length||1} value={from} onChange={e=>setFrom(Math.max(1,parseInt(e.target.value)||1))} disabled={busy}/></label>}
-   {!busy&&<button className="btn primary lg" onClick={start} disabled={!rows}>Check {n}</button>}
-   {busy&&<><button className="btn ghost lg" onClick={()=>{ctl.current.pause=!ctl.current.pause;setRun(r=>({...r,paused:ctl.current.pause}));}}>{run.paused?'Resume':'Pause'}</button>
-    <button className="btn ghost lg" onClick={()=>{ctl.current.stop=true;}}>Stop</button></>}
+ return <section className="panel am-panel"><h2>All members</h2>
+  <div className="am-head">
+   <div className="am-hero">
+    <div className="am-hero-n">{rows?rows.length:'-'}</div>
+    <div className="am-hero-k">Members on the desk</div>
+    <p className="am-hero-s">Everyone currently on file</p>
+   </div>
+   <input className="big-input am-search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Filter list by name, email or LCL…" aria-label="Filter list by name, email or LCL"/>
   </div>
-  {block&&<ExtWarning kind={block} action={`Check ${n} (batch Check user)`} min={MIN_CHECK_EXT} onClose={()=>setBlock(null)}/>}
-  {run&&<div className={'batch-prog'+(run.done?' done':'')}><div className="bp-top"><span className="bp-label">{run.done?(run.stopped?'Stopped':'Done'):run.paused?'Paused':'Checking…'}</span>
-   <span className="bp-count">{run.i} / {run.total}</span><span className="bp-ok">✓ {run.ok}</span><span className="bp-bad">✕ {run.bad}</span></div>
-   <div className="bar"><i style={{width:`${100*run.i/run.total}%`}}/></div></div>}
+  <div className="am-groups">
+   <div className="am-group" role="toolbar" aria-label="Status">
+    <div className="am-group-k" id="am-status-l">Status</div>
+    <div className="am-seg" role="group" aria-labelledby="am-status-l">
+     <Seg on={sf==='all'} label="All" count={rows?rows.length:0} title="Everyone on the desk" onClick={()=>setSf('all')}/>
+     <Seg on={sf==='active'} label="Active" count={active} tone="ok" title="Paid members in good standing" onClick={()=>setSf(sf==='active'?'all':'active')}/>
+     <Seg on={sf==='unchecked'} label="Unchecked" count={unchecked} tone="warn" title="Not yet checked in Bookwhen" onClick={()=>setSf(sf==='unchecked'?'all':'unchecked')}/>
+     <Seg on={sf==='new'} label="New" count={newN} title="Joined in the last 30 days" onClick={()=>setSf(sf==='new'?'all':'new')}/>
+     <Seg on={sf==='cancelled'} label="Cancelled" count={cancelled} tone="bad" title="Membership cancelled" onClick={()=>setSf(sf==='cancelled'?'all':'cancelled')}/>
+    </div>
+   </div>
+   <div className="am-group" role="toolbar" aria-label="Card">
+    <div className="am-group-k" id="am-card-l">Card</div>
+    <div className="am-seg" role="group" aria-labelledby="am-card-l">
+     <Seg on={cf==='all'} label="All cards" count={rows?rows.length:0} title="Every member, linked or not" onClick={()=>setCf('all')}/>
+     <Seg on={cf==='linked'} label="Linked" count={cards.linked} tone="ok" title="Has an active Locals card fob" onClick={()=>setCf(cf==='linked'?'all':'linked')}/>
+     <Seg on={cf==='unlinked'} label="Need card" count={cards.unlinked} tone="warn" hint="Members with no fob linked yet" title="Members with no fob linked yet" onClick={()=>setCf(cf==='unlinked'?'all':'unlinked')}/>
+    </div>
+   </div>
   </div>
-  <div className="am-filter" role="toolbar" aria-label="Member filters">
-   {[['all','All'],['active','Active'],['unchecked',`Unchecked (${unchecked})`],['new',`New (${(rows||[]).filter(isNew).length})`],['cancelled','Cancelled']].map(([k,l])=><button key={k} type="button" className={'btn '+(sf===k?'primary':'ghost')+(k==='cancelled'?' f-cancel':'')} onClick={()=>setSf(k)}>{l}</button>)}
-   <span className="am-sep" aria-hidden="true"/>
-   {[['all',`All cards`],['linked',`Linked (${cards.linked})`],['unlinked',`Unlinked (${cards.unlinked})`]].map(([k,l])=><button key={'c'+k} type="button" className={'btn '+(cf===k?'primary':'ghost')} onClick={()=>setCf(k)} title={k==='unlinked'?'Members still needing a card link':k==='linked'?'Members with an active card':''}>{l}</button>)}
+  <div className="am-adv">
+   <button type="button" className="am-adv-toggle" aria-expanded={adv} onClick={()=>{const next=!adv;setAdv(next);writeAdv(next);}}>Advanced <span aria-hidden="true">{adv?'▾':'▸'}</span></button>
+   {(adv||busy)&&<div className="am-adv-body">
+    {rows&&<p className="muted am-adv-note">{eligible.length} of these can be checked in Bookwhen (have an email or Bookwhen ID).</p>}
+    <div className="batch-card"><div className="batch" title={`Uses the Check user extension, ${WORKERS} members in parallel (${DELAY/1000}s pause per worker). Members without a CustomerID are looked up by email (CustomerID saved). Keep Bookwhen signed in.`}>
+     <label>Batch size<select value={size} onChange={e=>setSize(e.target.value)} disabled={busy}>{['5','10','25','50','100','200'].map(v=><option key={v}>{v}</option>)}<option value="custom">Custom…</option></select></label>
+     {size==='custom'&&<label>Count<input type="number" min="1" max="200" value={custom} onChange={e=>setCustom(e.target.value)} disabled={busy}/></label>}
+     <label>Which<select value={mode} onChange={e=>setMode(e.target.value)} disabled={busy}><option value="unchecked">Next unchecked</option><option value="range">Start from #</option></select></label>
+     {mode==='range'&&<label>From #<input type="number" min="1" max={eligible.length||1} value={from} onChange={e=>setFrom(Math.max(1,parseInt(e.target.value)||1))} disabled={busy}/></label>}
+     {!busy&&<button className="btn primary lg" onClick={start} disabled={!rows}>Check {n}</button>}
+     {busy&&<><button className="btn ghost lg" onClick={()=>{ctl.current.pause=!ctl.current.pause;setRun(r=>({...r,paused:ctl.current.pause}));}}>{run.paused?'Resume':'Pause'}</button>
+      <button className="btn ghost lg" onClick={()=>{ctl.current.stop=true;}}>Stop</button></>}
+    </div>
+    {block&&<ExtWarning kind={block} action={`Check ${n} (batch Check user)`} min={MIN_CHECK_EXT} onClose={()=>setBlock(null)}/>}
+    {run&&<div className={'batch-prog'+(run.done?' done':'')}><div className="bp-top"><span className="bp-label">{run.done?(run.stopped?'Stopped':'Done'):run.paused?'Paused':'Checking…'}</span>
+     <span className="bp-count">{run.i} / {run.total}</span><span className="bp-ok">✓ {run.ok}</span><span className="bp-bad">✕ {run.bad}</span></div>
+     <div className="bar"><i style={{width:`${100*run.i/run.total}%`}}/></div></div>}
+    </div>
+   </div>}
   </div>
-  <input className="big-input" value={q} onChange={e=>setQ(e.target.value)} placeholder="Filter list by name, email or LCL…"/>
-  {rows!==null&&<Pager compact page={safePage} pages={pages} total={shown.length} pageSize={pageSize} onPage={setPage} onPageSize={changePageSize}/>}
+    {rows!==null&&<Pager compact page={safePage} pages={pages} total={shown.length} pageSize={pageSize} onPage={setPage} onPageSize={changePageSize}/>}
   <ul className="hits">{rows===null&&<li className="muted">Loading…</li>}
    {rows!==null&&!visible.length&&<li className="muted">No members match this filter.</li>}
    {visible.map(h=><li key={h.id} className={'hit-row'+(h._st==='checking'?' checking':'')}><button className="hit hit-grid" onClick={()=>open(h)}><MemberRowCells h={h} newBadge={<NewBadge h={h}/>} status={<Status h={h}/>}/></button><OpenBtn h={h}/></li>)}

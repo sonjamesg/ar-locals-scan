@@ -29,7 +29,7 @@ describe('unchecked members',()=>{
     assert.match(m,/isPurchaseUnchecked\(h\)\)return <span className="amc amc-st bw-ok"/);
     assert.match(m,/Card pending<\/span><span className="md-fact-sub">Needs a card/);
     const a=readFileSync(join(root,'src/components/AllMembersPanel.jsx'),'utf8');
-    assert.match(a,/eligible\.filter\(isUnchecked\)/); assert.match(a,/\['unchecked',`Unchecked \(\$\{unchecked\}\)`\]/);
+    assert.match(a,/eligible\.filter\(isUnchecked\)/); assert.match(a,/label="Unchecked" count=\{unchecked\}/);
     assert.match(readFileSync(join(root,'src/components/StatusCard.jsx'),'utf8'),/res\.unchecked&&/);
   });
   it('ingest: paid → ACTIVE + provisional 12 months, never stamps bw_checked_at',()=>{
