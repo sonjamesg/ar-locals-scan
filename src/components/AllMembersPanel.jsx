@@ -75,11 +75,11 @@ export default function AllMembersPanel({onMsg,memberId,onOpenMember,onCloseMemb
  return <section className="panel"><h2>All members</h2>
   {rows&&<div className="am-stats">
    <div className="am-stat"><b>{rows.length}</b><span>Members</span></div>
-   <div className="am-stat"><b>{eligible.length}</b><span>Checkable</span></div>
+   <div className="am-stat checkable"><b>{eligible.length}</b><span>Checkable</span></div>
    <div className="am-stat warn"><b>{unchecked}</b><span>Unchecked</span></div>
    <div className="am-stat ok"><b>{active}</b><span>Active</span></div>
    <div className="am-stat bad"><b>{cancelled}</b><span>Cancelled</span></div>
-   <div className="am-stat warn" title="Members with no active card barcode, still need to link"><b>{cards.unlinked}</b><span>Need card</span></div></div>}
+   <div className="am-stat need" title="Members with no active card barcode, still need to link"><b>{cards.unlinked}</b><span>Need card</span></div></div>}
   <div className="am-adv">
    <button type="button" className="am-adv-toggle" aria-expanded={adv} onClick={()=>{const next=!adv;setAdv(next);writeAdv(next);}}>Advanced <span aria-hidden="true">{adv?'▾':'▸'}</span></button>
    {(adv||busy)&&<div className="am-adv-body"><div className="batch-card"><div className="batch" title={`Uses the Check user extension, ${WORKERS} members in parallel (${DELAY/1000}s pause per worker). Members without a CustomerID are looked up by email (CustomerID saved). Keep Bookwhen signed in.`}>

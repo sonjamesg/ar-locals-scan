@@ -222,9 +222,14 @@ body{font-family:var(--font);color:var(--txt);background:var(--bg);-webkit-font-
 
 /* All members / batch / visits */
 .am-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:6px 0 14px}
-.am-stat{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
-.am-stat b{font-size:20px;line-height:1.1;color:var(--txt)}.am-stat span{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
-.am-stat.ok b{color:var(--ok)}.am-stat.warn b{color:var(--warn)}.am-stat.bad b{color:var(--bad)}
+.am-stat{background:#263241;border:0;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;color:#fff}
+.am-stat b{font-size:20px;line-height:1.1;font-weight:800;color:#fff}
+.am-stat span{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:rgba(255,255,255,.88)}
+.am-stat.checkable{background:#3a4b5c}
+.am-stat.warn{background:#a34b00}
+.am-stat.ok{background:#17663a}
+.am-stat.bad{background:#a11b14}
+.am-stat.need{background:#9a3412}
 .am-filter{display:flex;gap:6px;margin:10px 0;flex-wrap:nowrap;overflow-x:auto}
 .am-filter .btn{white-space:nowrap;flex-shrink:0;padding:6px 12px;min-height:0;font-size:13px}
 .am-sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px;flex-shrink:0}

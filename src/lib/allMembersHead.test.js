@@ -42,4 +42,17 @@ describe('All members header (original tiles, batch in Advanced)',()=>{
     assert.match(a,/scrollToPageTop\(\)/);
     assert.doesNotMatch(a,/\u2014|&mdash;/);
   });
+  it('solid filled tile backgrounds with white text, no grey border',()=>{
+    assert.match(a,/className="am-stat checkable"/);
+    assert.match(a,/className="am-stat need"/);
+    assert.match(css,/\.am-stat\{[^}]*background:#263241/);
+    assert.match(css,/\.am-stat\.checkable\{background:#3a4b5c\}/);
+    assert.match(css,/\.am-stat\.warn\{background:#a34b00\}/);
+    assert.match(css,/\.am-stat\.ok\{background:#17663a\}/);
+    assert.match(css,/\.am-stat\.bad\{background:#a11b14\}/);
+    assert.match(css,/\.am-stat\.need\{background:#9a3412\}/);
+    assert.match(css,/\.am-stat b\{[^}]*color:#fff/);
+    assert.match(css,/\.am-stat span\{[^}]*color:rgba\(255,255,255,\.88\)/);
+    assert.doesNotMatch(css,/\.am-stat\{[^}]*border:1\.5px solid/);
+  });
 });

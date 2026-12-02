@@ -22,3 +22,23 @@ describe('status colour contrast',()=>{
 describe('scan Clear button',()=>{
   it('white on success green meets AA',()=>assert.ok(ratio('#FFFFFF','#17663a')>=4.5));
 });
+
+describe('solid All members stat tiles',()=>{
+  it('white numbers meet AA on each solid tile',()=>{
+    assert.ok(ratio('#FFFFFF','#263241')>=4.5);
+    assert.ok(ratio('#FFFFFF','#3a4b5c')>=4.5);
+    assert.ok(ratio('#FFFFFF','#a34b00')>=4.5);
+    assert.ok(ratio('#FFFFFF','#17663a')>=4.5);
+    assert.ok(ratio('#FFFFFF','#a11b14')>=4.5);
+    assert.ok(ratio('#FFFFFF','#9a3412')>=4.5);
+  });
+  it('slightly transparent labels still meet AA',()=>{
+    // rgba(255,255,255,.88) composited on each tile
+    assert.ok(ratio('#e5e6e8','#263241')>=4.5);
+    assert.ok(ratio('#e7e9eb','#3a4b5c')>=4.5);
+    assert.ok(ratio('#f4e9e0','#a34b00')>=4.5);
+    assert.ok(ratio('#e3ede7','#17663a')>=4.5);
+    assert.ok(ratio('#f4e4e3','#a11b14')>=4.5);
+    assert.ok(ratio('#f3e7e3','#9a3412')>=4.5);
+  });
+});
